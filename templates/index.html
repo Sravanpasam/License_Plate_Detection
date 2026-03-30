@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>License Plate Detection</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    table, th, td { border: 1px solid black; border-collapse: collapse; padding: 8px; }
+    table { width: 100%; margin-top: 20px; }
+    th { background-color: #f2f2f2; }
+    input, button { margin: 5px; }
+  </style>
+</head>
+<body>
+
+  <h1>License Plate Detection System</h1>
+
+  <!-- Image Upload -->
+  <form action="/upload" method="post" enctype="multipart/form-data">
+    <label>Upload Image:</label>
+    <input type="file" name="image" accept="image/*" required>
+    <button type="submit">Upload Image</button>
+  </form>
+
+  <!-- Video Upload -->
+  <form action="/upload_video" method="post" enctype="multipart/form-data">
+    <label>Upload Video:</label>
+    <input type="file" name="video" accept="video/*" required>
+    <button type="submit">Upload Video</button>
+  </form>
+
+  <!-- Filters -->
+  <h3>Filter Records</h3>
+  <form id="filterForm">
+    <label>Date:</label>
+    <input type="date" id="date">
+    <label>Plate:</label>
+    <input type="text" id="plate">
+    <button type="submit">Search</button>
+  </form>
+
+  <!-- Table -->
+  <table id="recordsTable">
+    <thead>
+      <tr>
+        <th>Select</th>
+        <th>Image</th>
+        <th>Plate Number</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Export -->
+  <button id="exportBtn">Export Selected</button>
+
+  <script>
+    async function fetchRecords(date = '', plate = '') {
+      const res = await fetch(`/records?date=${date}&plate=${plate}`);
+      const data = await res.json();
+      const tbody = document.querySelector("#recordsTable tbody");
+      tbody.innerHTML = '';
+
+      data.forEach(record => {
+        const row = `
+          <tr>
+            <td><input type="checkbox" value="${record.id}"></td>
+            <td>${record.image_path}</td>
+            <td>${record.plate_number}</td>
+            <td>${record.created_at}</td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    document.getElementById("filterForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = document.getElementById("date").value;
+      const plate = document.getElementById("plate").value;
+      fetchRecords(date, plate);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const selected = Array.from(document.querySelectorAll("input[type=checkbox]:checked"))
+        .map(cb => `ids=${cb.value}`).join("&");
+
+      if (selected.length === 0) return alert("Select at least one row.");
+
+      window.location.href = `/export?${selected}`;
+    });
+
+    // Initial fetch
+    fetchRecords();
+  </script>
+
+</body>
+</html>
